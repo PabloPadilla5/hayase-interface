@@ -493,7 +493,7 @@
   }
   function ss () {
     deband?.render()
-    screenshot(deband?.canvas ?? canvasSource, videoWidth, videoHeight, subtitles)
+    screenshot(deband?.canvas ?? canvasSource, videoWidth, videoHeight)
   }
   let fitWidth = false
   loadWithDefaults({
@@ -502,7 +502,7 @@
       id: 'screenshot_monitor',
       icon: ScreenShare,
       type: 'icon',
-      desc: 'Save Screenshot to Clipboard'
+      desc: 'Save Screenshot'
     },
     KeyI: {
       fn: () => { showStats = !showStats },

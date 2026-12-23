@@ -1,4 +1,6 @@
 <script lang='ts'>
+  import { toast } from 'svelte-sonner'
+
   import SettingCard from '#lib/components/SettingCard.svelte'
   import { Button } from '#lib/components/ui/button'
   import { SingleCombo } from '#lib/components/ui/combobox'
@@ -7,6 +9,7 @@
   import * as ToggleGroup from '#lib/components/ui/toggle-group'
   import native from '#lib/modules/native'
   import { navigate } from '#lib/modules/navigate'
+  import { canPickFolder, pickScreenshotFolder, screenshotFolder } from '#lib/modules/screenshots'
   import { settings, languageCodes, subtitleResolutions, SUPPORTS } from '#lib/modules/settings'
   import { dev } from '$app/env'
 
@@ -19,6 +22,18 @@
 
   async function selectPlayer () {
     $settings.playerPath = await native.selectPlayer()
+  }
+
+  async function selectScreenshotFolder () {
+    try {
+      await pickScreenshotFolder()
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      toast.error('Failed to select screenshot folder. Please try again.', {
+        description: error instanceof Error ? error.message : 'Unknown error occurred.',
+        duration: 15_000
+      })
+    }
   }
 </script>
 
@@ -90,6 +105,18 @@
 <SettingCard let:id title='Auto-Skip Filler' description='Automatically skip filler episodes. This WILL skip ENTIRE episodes.'>
   <Switch {id} bind:checked={$settings.playerSkipFiller} />
 </SettingCard>
+
+{#if !SUPPORTS.isMobile}
+  <div class='font-weight-bold text-xl font-bold'>Screenshot Settings</div>
+  <SettingCard let:id title='Screenshot Folder' description={canPickFolder
+    ? 'Folder where screenshots are saved. If not set, you will be asked to pick one when you take your first screenshot.'
+    : "This browser doesn't support picking a folder, so screenshots are saved to its download folder.\n\nIn Brave you can enable this at brave://flags/#file-system-access-api"}>
+    <div class='flex'>
+      <Input type='text' value={$screenshotFolder?.name ?? ''} readonly {id} placeholder={canPickFolder ? 'Not set' : 'Downloads'} class='sm:w-60 rounded-r-none pointer-events-none' />
+      <Button class='rounded-l-none font-bold' on:click={selectScreenshotFolder} disabled={!canPickFolder} variant='secondary'>Select Folder</Button>
+    </div>
+  </SettingCard>
+{/if}
 
 <div class='font-weight-bold text-xl font-bold'>Interface Settings</div>
 <SettingCard let:id title='Minimal UI' description='Forces minimalistic player UI, hides controls.'>

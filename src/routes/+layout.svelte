@@ -65,6 +65,15 @@
 
   let fullscreenElement: Element | undefined
 
+  let root: HTMLElement | undefined
+  let toaster: HTMLElement | undefined
+
+  // only descendants of the fullscreen element are visible, so notifications have to move into it
+  $: if (root && toaster) {
+    const target = fullscreenElement ?? root
+    if (toaster.parentElement !== target) target.append(toaster)
+  }
+
   // horrific hack, but on iPadOS, disabling insets causes lock to be RESPECTED, even tho spec says on Tablets it should be ignored, re-enabling insets correcly ignores lock!
   // too buggy for now, maybe revisit in the future
   // $: if (!fullscreenElement && !SUPPORTS.isIPad) screen.orientation.lock?.('portrait').catch(() => {})
@@ -80,9 +89,11 @@
 
 <svelte:document bind:fullscreenElement />
 
-<div class={cn('size-full flex flex-col bg-background relative overflow-clip')} id='root' data-input={$inputType} on:contextmenu|preventDefault>
+<div class={cn('size-full flex flex-col bg-background relative overflow-clip')} id='root' bind:this={root} data-input={$inputType} on:contextmenu|preventDefault>
   <ProgressBar zIndex={100} {displayThresholdMs} />
-  <Toaster position='top-right' expand={true} />
+  <div class='contents' bind:this={toaster}>
+    <Toaster position='top-right' expand={true} />
+  </div>
 
   <Menubar />
   <Online />

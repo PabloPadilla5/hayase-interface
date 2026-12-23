@@ -2,9 +2,11 @@ import { toast } from 'svelte-sonner'
 
 import type { Media } from '#lib/modules/anilist'
 import type { ResolvedFile } from './resolver'
-import type Subtitles from './subtitles'
 import type { Track } from '../../../../app'
 import type { SessionMetadata, SubtitleTrack } from 'native'
+
+import { canPickFolder, downloadScreenshot, getScreenshotFolder, writeScreenshot } from '#lib/modules/screenshots'
+import { SUPPORTS } from '#lib/modules/settings'
 
 export interface MediaInfo {
   file: ResolvedFile
@@ -46,38 +48,38 @@ export function normalizeSubs (_tracks?: Record<number | string, { meta: Subtitl
   }, {})
 }
 
-export async function screenshot (video: CanvasImageSource, videoWidth: number, videoHeight: number, subtitles?: Subtitles) {
+export async function screenshot (video: CanvasImageSource, videoWidth: number, videoHeight: number) {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('2d')
   if (!context) return
   canvas.width = videoWidth
   canvas.height = videoHeight
+  // only the video frame is drawn, so subtitles and notifications never end up in the image
   context.drawImage(video, 0, 0)
-  const renderer = subtitles?.renderer
-  await renderer?.resize?.(true, videoWidth, videoHeight)
-  renderer?.drawTo(context, videoWidth, videoHeight)
-  renderer?.resize?.(true)
-  const blob = await new Promise<Blob>(resolve => canvas.toBlob(b => resolve(b!), 'image/png', 1))
-  canvas.remove()
-  function download () {
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `screenshot_${Date.now()}.png`
-    a.click()
-    URL.revokeObjectURL(url)
-  }
+  const name = `screenshot_${Date.now()}.png`
+  const encoded = new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Failed to encode the image.')), 'image/png'))
+  // small, and reuses its id so that consecutive screenshots don't stack notifications
+  const notification = { id: 'screenshot', duration: 1000, class: '!w-fit !px-3 !py-2' }
   try {
-    await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
-    toast.success('Saved screenshot to clipboard', {
-      description: 'Click here to download it as a PNG file instead.',
-      action: {
-        label: 'Download',
-        onClick: download
-      }
-    })
+    if (canPickFolder) {
+      const [blob, folder] = await Promise.all([encoded, getScreenshotFolder()])
+      await writeScreenshot(folder, name, blob)
+      toast.success('Screenshot saved', notification)
+    } else if (!SUPPORTS.isMobile) {
+      downloadScreenshot(name, await encoded)
+      toast.success('Screenshot saved', notification)
+    } else {
+      const blob = await encoded
+      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
+      toast.success('Screenshot copied', notification)
+    }
   } catch (error) {
-    toast.error('Failed to copy screenshot to clipboard. Downloading instead.')
-    download()
+    // folder picker was closed
+    if (error instanceof DOMException && error.name === 'AbortError') return
+    console.error(error)
+    toast.error('Failed to save screenshot', {
+      description: (error instanceof Error ? error.message : 'Unknown error occurred.') + (canPickFolder ? '\nYou can change the screenshot folder in the player settings.' : ''),
+      duration: 5000
+    })
   }
 }

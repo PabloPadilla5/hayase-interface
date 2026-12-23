@@ -42,6 +42,16 @@ declare global {
     lock: (orientation: 'any' | 'natural' | 'landscape' | 'portrait' | 'portrait-primary' | 'portrait-secondary' | 'landscape-primary' | 'landscape-secondary') => Promise<void>
   }
 
+  // File System Access API, Chromium only
+  interface Window {
+    showDirectoryPicker?: (options?: { id?: string, mode?: 'read' | 'readwrite', startIn?: 'downloads' }) => Promise<FileSystemDirectoryHandle>
+  }
+
+  interface FileSystemHandle {
+    queryPermission?: (descriptor: { mode: 'read' | 'readwrite' }) => Promise<PermissionState>
+    requestPermission?: (descriptor: { mode: 'read' | 'readwrite' }) => Promise<PermissionState>
+  }
+
   interface Navigator {
     userAgentData?: {
       getHighEntropyValues?: (keys: string[]) => Promise<Record<string, string>>
