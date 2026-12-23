@@ -13,6 +13,8 @@ import Worker from './worker?worker'
 import type { ExtensionConfig } from './types'
 import type extensionLoader from './worker'
 
+import { DEFAULT_EXTENSIONS } from '#lib'
+
 const debug = Debug('ui:extensions')
 
 type ExtensionID = string
@@ -41,6 +43,8 @@ export const MANIFEST_VERSION = 2
 // Usage:
 export const savedConfigs = persisted<SavedExtensions>('extensions', {})
 export const savedOptions = persisted<ExtensionsOptions>('extensionoptions', {})
+// default repositories which still need to be installed, kept until they succeed so that an offline first launch is retried
+const pendingDefaults = persisted<string[]>('pending-default-extensions', Object.keys(get(savedConfigs)).length ? [] : DEFAULT_EXTENSIONS)
 
 // `http${string}` | `gh:${string}` | `npm:${string}`
 // http[s]://[url] -> http[s]://[url]
@@ -199,7 +203,7 @@ export const storage = new class ConfigManager {
   ready = this.codeManager.initiate(Object.values(get(savedConfigs)))
 
   constructor () {
-    this.update()
+    this.update().finally(() => this._importDefaults())
   }
 
   _validateConfig (config: Partial<ExtensionConfig> | null): boolean {
@@ -277,6 +281,24 @@ export const storage = new class ConfigManager {
     if (attemptedOverrides.length) {
       debug('Attempted to override existing extensions', attemptedOverrides)
       throw new Error(`The following extensions already exist and were not imported: \n\n${attemptedOverrides.join(', ')}\n\nIf you want to override them, please delete the existing extensions first.`, { cause: 'Extension Already Exists!' })
+    }
+  }
+
+  async _importDefaults () {
+    const pending = get(pendingDefaults)
+    // persist right away, so removing every extension later on doesn't bring the defaults back
+    pendingDefaults.set(pending)
+
+    for (const url of pending) {
+      try {
+        await this.import(url)
+      } catch (e) {
+        // also thrown when only some of the extensions already exist, so check what was actually installed instead
+        debug('Importing default extensions failed', url, e)
+      }
+      if (Object.values(this.configs()).some(({ update }) => update === url)) {
+        pendingDefaults.update(urls => urls.filter(u => u !== url))
+      }
     }
   }
 

@@ -1,5 +1,5 @@
 import Debug from 'debug'
-import { derived } from 'svelte/store'
+import { derived, get } from 'svelte/store'
 import { persisted } from 'svelte-persisted-store'
 import { toast } from 'svelte-sonner'
 
@@ -9,6 +9,7 @@ import SUPPORTS from './supports'
 
 import { defaults } from '.'
 
+import { SETUP_VERSION } from '#lib'
 import { derivedDeep, skipFirst } from '#lib/utils'
 import { dev } from '$app/env'
 
@@ -84,6 +85,14 @@ const dohSettings = derivedDeep(settings, $settings => ({
 }))
 
 skipFirst(torrentSettings).subscribe(native.updateSettings)
+// native keeps its own copy of these settings and the first value is skipped above, so fresh installs need to send the defaults once
+if (localStorage.getItem('setup-finished') === null) {
+  native.updateSettings(get(torrentSettings)).then(() => {
+    localStorage.setItem('setup-finished', SETUP_VERSION.toString())
+  }).catch(e => {
+    _debug('failed to send default torrent settings ' + e.message)
+  })
+}
 hideToTray.subscribe(native.setHideToTray)
 // idleAnimation.subscribe(native.transparency)
 uiScale.subscribe(native.setZoom)

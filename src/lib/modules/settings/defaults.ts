@@ -14,7 +14,7 @@ export default {
   searchQuality: '1080' as keyof typeof videoResolutions,
   searchAutoSelect: true,
   lookupPreference: 'quality' as 'quality' | 'size' | 'seeders',
-  torrentSpeed: 40,
+  torrentSpeed: 200,
   torrentPersist: false,
   torrentDHT: false,
   torrentPeX: false,
@@ -27,7 +27,8 @@ export default {
   subtitleRenderHeight: SUPPORTS.isMobile ? '720' : '0' as keyof typeof subtitleResolutions,
   subtitleLanguage: 'eng' as keyof typeof languageCodes,
   audioLanguage: 'jpn' as keyof typeof languageCodes,
-  enableDoH: false,
+  // on Android enabling this opens the system DNS settings on every launch, and iOS doesn't support it
+  enableDoH: !SUPPORTS.isMobile,
   hideToTray: false,
   doHURL: 'https://cloudflare-dns.com/dns-query',
   showDetailsInRPC: true,
