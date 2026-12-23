@@ -5,38 +5,28 @@
   import StatusDot from '../../StatusDot.svelte'
   import { Load } from '../img'
 
-  import PreviewCard from './preview.svelte'
-
   import type { Media } from '#lib/modules/anilist/types'
   import type { TraceAnime } from '#lib/utils'
 
   import { coverMedium, format, title } from '#lib/modules/anilist/util'
   import { list } from '#lib/modules/auth'
-  import { hover } from '#lib/modules/navigate'
+  import { click } from '#lib/modules/navigate'
   import { goto } from '$app/navigation'
 
   export let media: Media
 
   export let trace: TraceAnime | undefined
 
-  let hidden = true
-
   function onclick () {
     goto(`/#/app/anime/${media.id}`)
-  }
-  function onhover (state: boolean) {
-    hidden = !state
   }
 
   $: status = list(media)
 </script>
 
-<div class='text-foreground p-4 cursor-pointer shrink-0 relative supports-[anchor-scope:--card]:static pointer-events-auto [anchor-scope:--card] [anchor-name:--card]' class:z-40={!hidden} class:no-scale={!hidden} use:hover={[onclick, onhover]}>
-  {#if !hidden}
-    <PreviewCard {media} {trace} />
-  {/if}
+<div class='text-foreground p-4 cursor-pointer shrink-0 relative pointer-events-auto group/card' use:click={onclick}>
   <div class='animate-[load-in_0.3s_ease_0s_1] w-[16rem] flex flex-col'>
-    <div class='h-[9rem]'>
+    <div class='h-[9rem] rounded ring-custom transition-shadow duration-200 group-hover/card:ring-2 group-focus-visible/card:ring-2'>
       <Load src={trace?.image ?? coverMedium(media)} alt='cover' class='object-cover size-full rounded' color={media.coverImage?.color} />
     </div>
     <div class='flex justify-between pt-3 gap-2'>

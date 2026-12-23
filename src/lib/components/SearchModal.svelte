@@ -296,7 +296,7 @@
         <div class='h-full overflow-y-auto px-4 sm:px-6 pt-2' role='menu' tabindex='-1' on:keydown={stopAnimation} on:focusin={stopAnimation} on:pointerenter={stopAnimation} on:pointermove={stopAnimation} use:dragScroll style:--custom={$searchStore.media.coverImage?.color ?? '#fff'} style:--red={r} style:--green={g} style:--blue={b}>
           {#if $searchStore.media}
             {#each filterAndSortResults(concatResults, inputText, $downloaded) as result (result.hash)}
-              <div class='p-3 flex cursor-pointer mb-2 relative rounded-md overflow-hidden bg-muted group/card select:ring-1 select:ring-custom select:bg-accent select:scale-[1.02] select:shadow-lg scale-100 transition-all [content-visibility:auto] [contain-intrinsic-height:auto_106px]'
+              <div class='p-3 flex cursor-pointer mb-2 relative rounded-md overflow-hidden bg-muted group/card select:ring-2 select:ring-custom select:bg-accent select:shadow-lg transition-all [content-visibility:auto] [contain-intrinsic-height:auto_106px]'
                 class:opacity-40={result.accuracy === 'low'}
                 use:click={() => activate(result)}
                 title={result.parseObject.file_name[0]}

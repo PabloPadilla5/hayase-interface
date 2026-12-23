@@ -69,7 +69,7 @@
         <div class={!target ? 'px-3 w-full' : 'contents'}>
           <div use:click={() => play(episode)}
             class={cn(
-              'select:scale-[1.05] select:shadow-lg scale-100 transition-[transform,box-shadow] duration-200 shrink-0 ease-out focus-visible:ring-ring focus-visible:ring-1 rounded-md bg-muted text-secondary-foreground select:bg-accent flex w-full max-h-28 cursor-pointer relative overflow-hidden group',
+              'select:ring-2 select:ring-custom select:shadow-lg transition-shadow duration-200 shrink-0 ease-out rounded-md bg-muted text-secondary-foreground select:bg-accent flex w-full max-h-28 cursor-pointer relative overflow-hidden group',
               target && 'ring-custom ring-1',
               filler && '!ring-yellow-400 ring-1'
             )}>

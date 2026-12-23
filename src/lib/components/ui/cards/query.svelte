@@ -54,7 +54,7 @@
     {#each $query.data.Page.media as media, i (media?.id ?? '#' + i)}
       <div animate:flip={{ duration: 400, easing: quartInOut }}>
         {#if media}
-          <SmallCard {media} first={i === 0} />
+          <SmallCard {media} />
         {/if}
       </div>
     {:else}
