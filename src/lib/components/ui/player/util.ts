@@ -5,7 +5,7 @@ import type { ResolvedFile } from './resolver'
 import type { Track } from '../../../../app'
 import type { SessionMetadata, SubtitleTrack } from 'native'
 
-import { canPickFolder, downloadScreenshot, getScreenshotFolder, writeScreenshot } from '#lib/modules/screenshots'
+import { canPickFolder, saveScreenshot } from '#lib/modules/screenshots'
 import { SUPPORTS } from '#lib/modules/settings'
 
 export interface MediaInfo {
@@ -61,24 +61,20 @@ export async function screenshot (video: CanvasImageSource, videoWidth: number, 
   // small, and reuses its id so that consecutive screenshots don't stack notifications
   const notification = { id: 'screenshot', duration: 1000, class: '!w-fit !px-3 !py-2' }
   try {
-    if (canPickFolder) {
-      const [blob, folder] = await Promise.all([encoded, getScreenshotFolder()])
-      await writeScreenshot(folder, name, blob)
-      toast.success('Screenshot saved', notification)
-    } else if (!SUPPORTS.isMobile) {
-      downloadScreenshot(name, await encoded)
-      toast.success('Screenshot saved', notification)
-    } else {
+    if (SUPPORTS.isMobile) {
       const blob = await encoded
       await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
       toast.success('Screenshot copied', notification)
+    } else {
+      await saveScreenshot(name, encoded)
+      toast.success('Screenshot saved', notification)
     }
   } catch (error) {
     // folder picker was closed
     if (error instanceof DOMException && error.name === 'AbortError') return
     console.error(error)
     toast.error('Failed to save screenshot', {
-      description: (error instanceof Error ? error.message : 'Unknown error occurred.') + (canPickFolder ? '\nYou can change the screenshot folder in the player settings.' : ''),
+      description: (error instanceof Error ? error.message : 'Unknown error occurred.') + (canPickFolder && !SUPPORTS.isMobile ? '\nYou can change the screenshot folder in the player settings.' : ''),
       duration: 5000
     })
   }

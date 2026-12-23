@@ -109,10 +109,10 @@
 {#if !SUPPORTS.isMobile}
   <div class='font-weight-bold text-xl font-bold'>Screenshot Settings</div>
   <SettingCard let:id title='Screenshot Folder' description={canPickFolder
-    ? 'Folder where screenshots are saved. If not set, you will be asked to pick one when you take your first screenshot.'
+    ? 'Folder where screenshots are saved.' + ($screenshotFolder ? '' : ' You will be asked to pick one when you take your first screenshot.')
     : "This browser doesn't support picking a folder, so screenshots are saved to its download folder.\n\nIn Brave you can enable this at brave://flags/#file-system-access-api"}>
     <div class='flex'>
-      <Input type='text' value={$screenshotFolder?.name ?? ''} readonly {id} placeholder={canPickFolder ? 'Not set' : 'Downloads'} class='sm:w-60 rounded-r-none pointer-events-none' />
+      <Input type='text' value={$screenshotFolder} readonly {id} placeholder={canPickFolder ? 'Not set' : 'Downloads'} class='sm:w-60 rounded-r-none pointer-events-none' />
       <Button class='rounded-l-none font-bold' on:click={selectScreenshotFolder} disabled={!canPickFolder} variant='secondary'>Select Folder</Button>
     </div>
   </SettingCard>

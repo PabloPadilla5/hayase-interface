@@ -9,6 +9,15 @@ declare module 'tailwind-merge' {
   export type ClassNameValue = ClsxClassValue
 }
 
+// only available in the custom desktop build
+declare module 'native' {
+  interface Native {
+    getScreenshotFolder?: () => Promise<string>
+    selectScreenshotFolder?: () => Promise<string>
+    saveScreenshot?: (name: string, data: Uint8Array) => Promise<void>
+  }
+}
+
 export interface Track {
   selected: boolean
   enabled: boolean
