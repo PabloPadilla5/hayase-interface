@@ -1,7 +1,12 @@
+import { transfer } from 'abslink'
+import { wrap } from 'abslink/w3c'
 import { toast } from 'svelte-sonner'
+
+import Worker from './screenshot.worker?worker'
 
 import type { Media } from '#lib/modules/anilist'
 import type { ResolvedFile } from './resolver'
+import type { Encode } from './screenshot.worker'
 import type { Track } from '../../../../app'
 import type { SessionMetadata, SubtitleTrack } from 'native'
 
@@ -48,19 +53,20 @@ export function normalizeSubs (_tracks?: Record<number | string, { meta: Subtitl
   }, {})
 }
 
+let encoder: ReturnType<typeof wrap<Encode>> | undefined
+
 export async function screenshot (video: CanvasImageSource, videoWidth: number, videoHeight: number) {
-  const canvas = document.createElement('canvas')
-  const context = canvas.getContext('2d')
-  if (!context) return
-  canvas.width = videoWidth
-  canvas.height = videoHeight
-  // only the video frame is drawn, so subtitles and notifications never end up in the image
-  context.drawImage(video, 0, 0)
-  const name = `screenshot_${Date.now()}.png`
-  const encoded = new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Failed to encode the image.')), 'image/png'))
   // small, and reuses its id so that consecutive screenshots don't stack notifications
   const notification = { id: 'screenshot', duration: 1000, class: '!w-fit !px-3 !py-2' }
   try {
+    const name = `screenshot_${Date.now()}.png`
+    // only the video frame is drawn, so subtitles and notifications never end up in the image
+    const canvas = new OffscreenCanvas(videoWidth, videoHeight)
+    canvas.getContext('2d')!.drawImage(video, 0, 0)
+    const frame = canvas.transferToImageBitmap()
+    // on the main thread browsers only encode while it's idle, which can take many seconds during playback
+    encoder ??= wrap<Encode>(new Worker({ name: 'screenshot' }))
+    const encoded = encoder(transfer(frame, [frame]))
     if (SUPPORTS.isMobile) {
       const blob = await encoded
       await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
